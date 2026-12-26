@@ -1,0 +1,79 @@
+name: Release
+
+# Publishes pas.plugins.authomatic to PyPI when a GitHub release is published.
+# `make release` runs repoplone, which bumps the version, builds the changelog,
+# tags and creates that release. With `mode = "trusted"` in the package's
+# `[package.publishing]` table in repository.toml, repoplone uploads nothing itself.
+#
+# PyPI uses trusted publishing (OIDC), so no token is stored here. The project
+# needs a trusted publisher for this repository, this workflow file (release.yml)
+# and the "release" environment. The publish job waits for an approval from one
+# of the environment's required reviewers.
+#
+# To retry a release whose publishing failed, run this workflow by hand with
+# the release's tag. Files already on PyPI are skipped.
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (for example 3.1.1)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  # The tag being released, whichever event started the run.
+  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.release.tag_name }}
+
+jobs:
+  build:
+    name: "Build pas.plugins.authomatic"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - name: Install the latest version of uv
+        uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Build
+        run: uv build
+
+      - name: Check metadata
+        run: uvx twine check --strict dist/*
+
+      - name: Upload distribution
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    name: "Publish to PyPI"
+    needs:
+      - build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distribution
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          # Lets a manual retry pass over files already on PyPI.
+          skip-existing: true

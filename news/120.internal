@@ -1,0 +1,1 @@
+Aligned the CI workflows with the `gh_backend_addon` template of cookieplone-templates. `dependabot.yml` moved to `.github/`, and updates to GitHub Actions are checked weekly and grouped into one pull request. Pull requests labelled `skip changelog` skip the changelog check, and the final CI report shows the result of each job. @ericof
