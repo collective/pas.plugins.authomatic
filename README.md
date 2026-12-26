@@ -322,15 +322,58 @@ The best way of adding news entries is this:
 
 Towncrier will automatically add a reference to the issue when rendering the CHANGELOG.md file.
 
+The CI changelog check fails a pull request that has no news entry. A pull request that needs no entry can carry the `skip changelog` label, and then CI skips the check.
+
 ### Releasing `pas.plugins.authomatic`
 
-Releasing `pas.plugins.authomatic` is done using a combination of [zest.releaser](https://zestreleaser.readthedocs.io/) and [hatch](https://hatch.pypa.io/latest/).
+Releases are made with [repoplone](https://github.com/plone/repoplone) 2.x. `make release` runs repoplone, which sets the new version, writes the changelog, commits both, tags the release, pushes to `main` and creates the GitHub release. repoplone does not upload the package. After the GitHub release is published, the `Release` workflow builds the package and publishes it to PyPI, once a reviewer has approved it.
 
-To release the package run:
+#### What is needed once
 
-```bash
-make release
-```
+* A GitHub token that can create releases. Either export `GITHUB_TOKEN` with a fine-grained token that has *Contents: Read and write* on this repository, or log in with the GitHub CLI (`gh auth login`). When you run the release in a terminal without `GITHUB_TOKEN`, repoplone offers to use the GitHub CLI token.
+* An administrator has set up, in the repository settings, the `release` environment with `jensens`, `ericof` and `mauritsvanrees` as required reviewers, and the trusted publisher on PyPI for the repository `collective/pas.plugins.authomatic`, the workflow `release.yml` and the environment `release`. Create the environment before the first release. GitHub creates a missing environment by itself, and then it has no reviewers.
+
+#### Making a release
+
+1. Update `main` and check that the working tree is clean:
+
+   ```bash
+   git switch main
+   git pull --ff-only
+   git status --short
+   ```
+
+   repoplone stops when a tracked file has uncommitted changes, or when `main` is behind its remote.
+
+2. Preview the changelog entry the release will write:
+
+   ```bash
+   uvx --from repoplone==2.0.0a5 repoplone changelog preview
+   ```
+
+3. Rehearse the release with a dry run:
+
+   ```bash
+   make release VERSION=release RELEASE_ARGS=--dry-run
+   ```
+
+   The dry run goes through every step and prints what it would change. It commits nothing, creates no tag, pushes nothing and publishes nothing. Answer `y` to each question it asks.
+
+4. Release for real:
+
+   ```bash
+   make release VERSION=release
+   ```
+
+   `VERSION` is the new version, or a keyword that repoplone turns into one. `release` turns the current `.dev0` version into its release version: `3.1.1.dev0` becomes `3.1.1`. Other keywords work too, such as `patch`, `minor` or `major`. To see the version each keyword gives, run `uvx --from repoplone==2.0.0a5 repoplone versions next`. You can also give the version itself, for example `VERSION=3.1.1`.
+
+   repoplone asks you to continue after the changelog entry, after the new version and again at the end. Once you confirm, it changes `version.txt`, `src/pas/plugins/authomatic/__init__.py` and `CHANGELOG.md`, commits them, tags the release, pushes the commit and the tag to `main`, and creates the GitHub release. The rest of the release happens without asking.
+
+5. Approve the publication. Publishing the GitHub release starts the `Release` workflow. Its build job runs first, then its publish job waits for approval. One of the reviewers, `jensens`, `ericof` or `mauritsvanrees`, opens the run on the Actions page and approves the `release` environment. When the approval is given, the workflow uploads the package to PyPI.
+
+#### Retrying a failed upload
+
+If the upload to PyPI fails, open the `Release` workflow on the Actions page, choose *Run workflow*, and enter the tag of the release, for example `3.1.1`. The run needs the same approval. Files already on PyPI are skipped.
 
 ## License
 

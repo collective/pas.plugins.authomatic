@@ -2,6 +2,7 @@ name: CI pas.plugins.authomatic
 
 on:
   push:
+  workflow_dispatch:
 
 jobs:
 
@@ -72,6 +73,6 @@ jobs:
           echo '| Job ID | Conclusion |' >> $GITHUB_STEP_SUMMARY
           echo '| --- | --- |' >> $GITHUB_STEP_SUMMARY
           echo '| Config | ${{ needs.config.result }} |' >> $GITHUB_STEP_SUMMARY
-          echo '| Lint | ${{ needs.coverage.result }} |' >> $GITHUB_STEP_SUMMARY
-          echo '| Test | ${{ needs.coverage.result }} |' >> $GITHUB_STEP_SUMMARY
+          echo '| Lint | ${{ needs.lint.result }} |' >> $GITHUB_STEP_SUMMARY
+          echo '| Test | ${{ needs.test.result }} |' >> $GITHUB_STEP_SUMMARY
           echo '| Coverage | ${{ needs.coverage.result }} |' >> $GITHUB_STEP_SUMMARY

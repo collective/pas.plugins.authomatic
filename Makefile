@@ -174,12 +174,14 @@ changelog: ## Release the package to pypi.org
 	@echo "🚀 Display the draft for the changelog"
 	@uv run towncrier --draft
 
+# repoplone 2.x releases this repository (see the Releasing section of README.md).
+# The version is pinned here, outside the project's dependencies, so the
+# mxdev constraints of the development environment are left alone.
+REPOPLONE_VERSION=2.0.0a5
+VERSION ?=
+RELEASE_ARGS ?=
+
 .PHONY: release
-release: ## Release the package to pypi.org
-	@echo "🚀 Release package"
-	@uv run prerelease
-	@uv run release
-	@rm -Rf dist
-	@uv build
-	@uv publish
-	@uv run postrelease
+release: ## Release with repoplone: make release VERSION=patch (add RELEASE_ARGS=--dry-run to rehearse)
+	@echo "🚀 Release package with repoplone $(REPOPLONE_VERSION)"
+	@uvx --from repoplone==$(REPOPLONE_VERSION) repoplone release $(RELEASE_ARGS) $(VERSION)
