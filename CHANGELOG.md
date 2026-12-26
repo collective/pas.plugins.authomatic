@@ -8,6 +8,14 @@
 
 <!-- towncrier release notes start -->
 
+## 3.1.1 (2026-12-26)
+
+
+### Internal:
+
+- Aligned the CI workflows with the `gh_backend_addon` template of cookieplone-templates. `dependabot.yml` moved to `.github/`, and updates to GitHub Actions are checked weekly and grouped into one pull request. Pull requests labelled `skip changelog` skip the changelog check, and the final CI report shows the result of each job. @ericof [#120](https://github.com/collective/pas.plugins.authomatic/issues/120)
+- Releases are now made with repoplone 2.x. `make release` updates the version and the changelog, tags, and creates the GitHub release, and no longer uploads to PyPI. The new `Release` workflow publishes the package to PyPI with trusted publishing, from the `release` environment after a reviewer approves it, and can be run by hand to retry a failed upload. zest.releaser was removed. @ericof [#121](https://github.com/collective/pas.plugins.authomatic/issues/121)
+
 ## 3.1.0 (2026-11-20)
 
 
